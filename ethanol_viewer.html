@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>3D Ethanol — Interactive Viewer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin: 0; display:flex; flex-direction:column; height:100vh; }
+    #viewer { flex:1; }
+    header { padding:10px; background: #0f172a; color: white; display:flex; align-items:center; gap:12px; }
+    header a { color: #9ae6b4; }
+    .controls { padding:8px; background:#f3f4f6; display:flex; gap:8px; align-items:center; }
+    button { padding:8px 12px; border-radius:8px; border:1px solid #ddd; background:white; cursor:pointer; }
+    .small { font-size:0.9rem }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="font-weight:700">Mô hình 3D phân tử: Ethanol (C2H5OH)</div>
+    <div style="margin-left:auto; font-size:0.9rem">Kéo chuột để xoay • Cuộn để zoom • Shift + chuột phải để xoay nhanh</div>
+  </header>
+
+  <div class="controls">
+    <button id="ballAndStick">Ball & Stick</button>
+    <button id="spacefill">Spacefill</button>
+    <button id="wireframe">Wireframe</button>
+    <button id="reset">Reset view</button>
+    <button id="downloadSDF" class="small">Tải SDF</button>
+    <div style="margin-left:auto" class="small">Mở nhanh: <a href="https://molview.org/?smiles=CCO" target="_blank">MolView (smiles=CCO)</a></div>
+  </div>
+
+  <div id="viewer"></div>
+
+  <script src="https://3dmol.csb.pitt.edu/build/3Dmol-min.js"></script>
+  <script>
+    const viewerDiv = document.getElementById('viewer');
+    const config = { backgroundColor: 'white' };
+    const viewer = $3Dmol.createViewer(viewerDiv, config);
+
+    // pubchem 3D SDF for ethanol (CID 702)
+    const pubchemSdfUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/CID/702/SDF?record_type=3d';
+    let currentModelData = '';
+
+    fetch(pubchemSdfUrl)
+      .then(r => r.text())
+      .then(sdf => {
+        currentModelData = sdf;
+        viewer.addModel(sdf, 'sdf');
+        viewer.setStyle({}, {stick: {radius:0.18}, sphere: {scale: 0.35}});
+        viewer.zoomTo();
+        viewer.render();
+      })
+      .catch(err => {
+        viewer.setBackgroundColor('#fff');
+        viewer.addLabel('Không thể tải dữ liệu từ PubChem. Hãy kiểm tra kết nối hoặc mở MolView.', {fontSize:14, position:{x:10,y:10,z:0}});
+        viewer.render();
+        console.error(err);
+      });
+
+    document.getElementById('ballAndStick').addEventListener('click', () => {
+      viewer.setStyle({}, {stick: {radius:0.18}, sphere: {scale: 0.35}});
+      viewer.render();
+    });
+
+    document.getElementById('spacefill').addEventListener('click', () => {
+      viewer.setStyle({}, {sphere: {scale: 0.6}});
+      viewer.render();
+    });
+
+    document.getElementById('wireframe').addEventListener('click', () => {
+      viewer.setStyle({}, {stick: {radius: 0.05}});
+      viewer.render();
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      viewer.zoomTo();
+      viewer.render();
+    });
+
+    document.getElementById('downloadSDF').addEventListener('click', () => {
+      if (!currentModelData) { alert('Dữ liệu chưa sẵn sàng.'); return; }
+      const blob = new Blob([currentModelData], {type: 'chemical/x-mdl-sdfile'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ethanol_3d.sdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Make viewer occupy remaining page height
+    function resizeViewer(){
+      viewerDiv.style.height = (window.innerHeight - document.querySelector('header').offsetHeight - document.querySelector('.controls').offsetHeight) + 'px';
+      viewer.resize();
+    }
+    window.addEventListener('resize', resizeViewer);
+    resizeViewer();
+  </script>
+</body>
+</html>
